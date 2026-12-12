@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>הדמיית OOP לכיתה י' - אובייקט אחד עם שני מצביעים</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #0b0f19;
+    color: #e2e8f0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: #111827;
+    padding: 10px 20px;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  header h1 {
+    font-size: 1.15rem;
+    color: #38bdf8;
+    font-weight: 600;
+  }
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1.1fr;
+    gap: 12px;
+    padding: 12px;
+    flex: 1;
+    min-height: 0;
+  }
+  .column-side {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+  .panel {
+    background: #111827;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .panel-header {
+    background: #1e293b;
+    padding: 8px 14px;
+    font-weight: bold;
+    font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #334155;
+  }
+  .badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #0284c7;
+    color: white;
+  }
+  .badge-main { background: #7c3aed; }
+  .badge-arena { background: #059669; }
+
+  /* Arena Styling */
+  #arena-wrapper {
+    position: relative;
+    flex: 1;
+    background: radial-gradient(circle at center, #131c31 0%, #070a12 100%);
+    min-height: 200px;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+  .arena-hint {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid #334155;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    color: #94a3b8;
+    pointer-events: none;
+  }
+
+  /* Controls & Constructors */
+  .controls-box {
+    padding: 10px;
+    background: #0f172a;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .control-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .row-label {
+    font-size: 0.76rem;
+    color: #94a3b8;
+    min-width: 80px;
+    font-weight: bold;
+  }
+  input, select {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #f8fafc;
+    padding: 4px 7px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+  }
+  button {
+    border: none;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+    color: white;
+  }
+  button:hover { opacity: 0.9; }
+  button:active { transform: scale(0.97); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-default { background: #0284c7; }
+  .btn-param { background: #2563eb; }
+  .btn-copy { background: #8b5cf6; }
+  .btn-ref { background: #d97706; }
+  .btn-method { background: #0d9488; }
+  .btn-attack { background: #e11d48; }
+  .btn-heal { background: #16a34a; }
+  .btn-clear { background: #475569; }
+
+  /* Heap Cards */
+  .heap-bar {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-top: 4px;
+  }
+  .heap-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    cursor: pointer;
+    min-width: 105px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .heap-card.selected {
+    border-color: #facc15;
+    background: #272e45;
+  }
+
+  /* Code Panels (LTR) */
+  .code-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 10px;
+    direction: ltr;
+    text-align: left;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.76rem;
+    line-height: 1.42;
+    background: #0d1117;
+    color: #c9d1d9;
+    max-height: 230px;
+  }
+  .code-line {
+    padding: 1px 4px;
+    border-radius: 3px;
+    white-space: pre;
+    transition: background-color 0.25s;
+  }
+  .highlight-block {
+    background-color: rgba(250, 204, 21, 0.22);
+    border-left: 3px solid #facc15;
+  }
+  .kw { color: #ff7b72; }
+  .type { color: #79c0ff; }
+  .str { color: #a5d6ff; }
+  .num { color: #79c0ff; }
+  .cmt { color: #8b949e; font-style: italic; }
+  .fn { color: #d2a8ff; }
+
+  .console-box {
+    background: #05080f;
+    border-top: 1px solid #1e293b;
+    padding: 6px 10px;
+    height: 65px;
+    overflow-y: auto;
+    font-family: 'Consolas', monospace;
+    font-size: 0.72rem;
+    color: #34d399;
+    direction: ltr;
+    text-align: left;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>הדמיית OOP לכיתה י' - אובייקט אחד עם שני מצביעים</h1>
+  <button class="btn-clear" onclick="resetAll()">נקה זיכרון (Reset)</button>
+</header>
+
+<div class="main-grid">
+  <!-- עמודה שמאלית: חלונות הקוד Player.java ו- Game.java -->
+  <div class="column-side">
+    <div class="panel" style="flex: 1;">
+      <div class="panel-header">
+        <span>Player.java</span>
+        <span class="badge">מחלקת העצם (תבנית)</span>
+      </div>
+      <div class="code-container" id="playerCode">
+<div class="code-line"><span class="kw">public class</span> <span class="type">Player</span> {</div>
+<div class="code-line">    <span class="kw">private</span> <span class="type">String</span> name;</div>
+<div class="code-line">    <span class="kw">private</span> <span class="type">String</span> role;</div>
+<div class="code-line">    <span class="kw">private int</span> hp;</div>
+<div class="code-line">    <span class="kw">private int</span> energy;</div>
+<div class="code-line"></div>
+<div class="code-line" data-block="ctor-default">    <span class="cmt">// 1. פעולה בונה מאפסת</span></div>
+<div class="code-line" data-block="ctor-default">    <span class="kw">public</span> <span class="fn">Player</span>() {</div>
+<div class="code-line" data-block="ctor-default">        <span class="kw">this</span>.name = <span class="str">"Default"</span>;</div>
+<div class="code-line" data-block="ctor-default">        <span class="kw">this</span>.role = <span class="str">"Knight"</span>;</div>
+<div class="code-line" data-block="ctor-default">        <span class="kw">this</span>.hp = <span class="num">100</span>;</div>
+<div class="code-line" data-block="ctor-default">        <span class="kw">this</span>.energy = <span class="num">100</span>;</div>
+<div class="code-line" data-block="ctor-default">    }</div>
+<div class="code-line"></div>
+<div class="code-line" data-block="ctor-param">    <span class="cmt">// 2. פעולה בונה עם כל הפרמטרים</span></div>
+<div class="code-line" data-block="ctor-param">    <span class="kw">public</span> <span class="fn">Player</span>(<span class="type">String</span> name, <span class="type">String</span> role, <span class="kw">int</span> hp, <span class="kw">int</span> energy) {</div>
+<div class="code-line" data-block="ctor-param">        <span class="kw">this</span>.name = name;</div>
+<div class="code-line" data-block="ctor-param">        <span class="kw">this</span>.role = role;</div>
+<div class="code-line" data-block="ctor-param">        <span class="kw">this</span>.hp = hp;</div>
+<div class="code-line" data-block="ctor-param">        <span class="kw">this</span>.energy = energy;</div>
+<div class="code-line" data-block="ctor-param">    }</div>
+<div class="code-line"></div>
+<div class="code-line" data-block="ctor-copy">    <span class="cmt">// 3. פעולה בונה מעתיקה (Copy Constructor)</span></div>
+<div class="code-line" data-block="ctor-copy">    <span class="kw">public</span> <span class="fn">Player</span>(<span class="type">Player</span> other) {</div>
+<div class="code-line" data-block="ctor-copy">        <span class="kw">this</span>.name = other.name + <span class="str">"_copy"</span>;</div>
+<div class="code-line" data-block="ctor-copy">        <span class="kw">this</span>.role = other.role;</div>
+<div class="code-line" data-block="ctor-copy">        <span class="kw">this</span>.hp = other.hp;</div>
+<div class="code-line" data-block="ctor-copy">        <span class="kw">this</span>.energy = other.energy;</div>
+<div class="code-line" data-block="ctor-copy">    }</div>
+<div class="code-line"></div>
+<div class="code-line" data-block="method-jump">    <span class="kw">public void</span> <span class="fn">jump</span>() { </div>
+<div class="code-line" data-block="method-jump">        <span class="kw">if</span> (<span class="kw">this</span>.energy >= <span class="num">15</span>) <span class="kw">this</span>.energy -= <span class="num">15</span>; </div>
+<div class="code-line" data-block="method-jump">    }</div>
+<div class="code-line" data-block="method-attack">    <span class="cmt">// פעולת התקפה המקבלת אובייקט (מצביע) כמטרה</span></div>
+<div class="code-line" data-block="method-attack">    <span class="kw">public void</span> <span class="fn">attack</span>(<span class="type">Player</span> target) { </div>
+<div class="code-line" data-block="method-attack">        <span class="kw">this</span>.energy -= <span class="num">20</span>; </div>
+<div class="code-line" data-block="method-attack">        <span class="kw">if</span> (<span class="kw">this</span>.energy < <span class="num">0</span>) <span class="kw">this</span>.energy = <span class="num">0</span>;</div>
+<div class="code-line" data-block="method-attack">        target.hp -= <span class="num">25</span>;</div>
+<div class="code-line" data-block="method-attack">        <span class="kw">if</span> (target.hp < <span class="num">0</span>) target.hp = <span class="num">0</span>;</div>
+<div class="code-line" data-block="method-attack">    }</div>
+<div class="code-line" data-block="method-heal">    <span class="kw">public void</span> <span class="fn">heal</span>() { </div>
+<div class="code-line" data-block="method-heal">        <span class="kw">this</span>.hp += <span class="num">20</span>; </div>
+<div class="code-line" data-block="method-heal">        <span class="kw">if</span> (<span class="kw">this</span>.hp > <span class="num">100</span>) <span class="kw">this</span>.hp = <span class="num">100</span>;</div>
+<div class="code-line" data-block="method-heal">    }</div>
+<div class="code-line" data-block="method-recharge">    <span class="kw">public void</span> <span class="fn">recharge</span>() { <span class="kw">this</span>.energy = <span class="num">100</span>; }</div>
+<div class="code-line">}</div>
+      </div>
+    </div>
+
+    <!-- המחלקה הראשית Game.java -->
+    <div class="panel" style="flex: 1;">
+      <div class="panel-header">
+        <span>Game.java</span>
+        <span class="badge badge-main">מחלקה ראשית (Main)</span>
+      </div>
+      <div class="code-container" id="gameCode" style="max-height: 150px;">
+<div class="code-line"><span class="kw">public class</span> <span class="type">Game</span> {</div>
+<div class="code-line">    <span class="kw">public static void</span> <span class="fn">main</span>(<span class="type">String</span>[] args) {</div>
+<div id="mainBody"></div>
+<div class="code-line">    }</div>
+<div class="code-line">}</div>
+      </div>
+      <div class="console-box" id="consoleOutput">
+        > System ready. Click a constructor button...
+      </div>
+    </div>
+  </div>
+
+  <!-- עמודה ימנית: ארינת המשחק ובקרות היצירה -->
+  <div class="column-side">
+    <div class="panel" style="flex: 1;">
+      <div class="panel-header">
+        <span>ארינת המשחק (אובייקט יחיד עם מצביעים)</span>
+        <span class="badge badge-arena">אנימציה חיה</span>
+      </div>
+      <div id="arena-wrapper">
+        <canvas id="gameCanvas"></canvas>
+        <div class="arena-hint">לחץ על דמות לבחירה | לחץ על הבמה לשיגור</div>
+      </div>
+
+      <div class="controls-box">
+        <!-- פעולות בונות -->
+        <div class="control-row">
+          <span class="row-label">בנאים:</span>
+          <button class="btn-default" onclick="createDefaultPlayer()">מאפסת: new Player()</button>
+        </div>
+        <div class="control-row">
+          <span class="row-label">יצירה:</span>
+          <input type="text" id="nameInput" value="דני" style="width:70px" placeholder="שם">
+          <select id="roleSelect" style="width:90px">
+            <option value="Knight">אביר</option>
+            <option value="Cyber">סייבר</option>
+            <option value="Mage">קוסם</option>
+          </select>
+          <span style="font-size:0.75rem; color:#94a3b8">HP:</span>
+          <input type="number" id="hpInput" value="100" style="width:40px" min="1" max="100">
+          <span style="font-size:0.75rem; color:#94a3b8">EN:</span>
+          <input type="number" id="enInput" value="100" style="width:40px" min="0" max="100">
+          <button class="btn-param" onclick="createParamPlayer()">צור</button>
+        </div>
+        <div class="control-row">
+          <span class="row-label">העתקה / הפניה:</span>
+          <button class="btn-copy" id="copyBtn" onclick="createCopyPlayer()" disabled>new Player(other) [עותק נפרד]</button>
+          <button class="btn-ref" id="refBtn" onclick="createReferencePointer()" disabled>Player p2 = p1 [מצביע נוסף]</button>
+        </div>
+
+        <!-- פעולות על עצם -->
+        <div class="control-row">
+          <span class="row-label">פעולות עצם:</span>
+          <button class="btn-method" id="btnJump" onclick="runMethod('jump')" disabled>jump()</button>
+          <button class="btn-attack" id="btnAttack" onclick="runMethod('attack')" disabled>attack(target)</button>
+          <button class="btn-heal" id="btnHeal" onclick="runMethod('heal')" disabled>heal()</button>
+          <button class="btn-method" id="btnRecharge" onclick="runMethod('recharge')" disabled>recharge()</button>
+        </div>
+
+        <!-- כרטיסיות זיכרון -->
+        <div class="heap-bar" id="heapBar"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let canvas = document.getElementById('gameCanvas');
+  let ctx = canvas.getContext('2d');
+
+  let objects = []; 
+  let pointers = []; 
+  let particles = [];
+  let beams = [];
+  let selectedPointerId = null;
+  let counter = 1;
+  let mainLines = [];
+
+  function resizeCanvas() {
+    let rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function getRoleColor(role) {
+    if (role === 'Knight') return '#38bdf8';
+    if (role === 'Cyber') return '#34d399';
+    return '#c084fc';
+  }
+
+  function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      let angle = Math.random() * Math.PI * 2;
+      let dist = 30 + Math.random() * 45;
+      particles.push({
+        x: x + Math.cos(angle) * dist,
+        y: y + Math.sin(angle) * dist,
+        tx: x + (Math.random() - 0.5) * 25,
+        ty: y + (Math.random() - 0.5) * 40,
+        size: 2 + Math.random() * 3,
+        color: color,
+        life: 1.0
+      });
+    }
+  }
+
+  function getNextPosition() {
+    let padding = 90;
+    let w = Math.max(180, canvas.width - padding * 2);
+    let h = Math.max(140, canvas.height - 140);
+    let x = padding + Math.random() * (w - padding);
+    let y = 120 + Math.random() * (h - 50);
+    return { x: x, y: y };
+  }
+
+  function addObjectToHeap(name, role, hp, energy, x, y) {
+    let color = getRoleColor(role);
+    let obj = {
+      id: counter++,
+      name: name,
+      role: role,
+      hp: hp,
+      energy: energy,
+      x: x,
+      y: y,
+      targetX: x,
+      targetY: y,
+      jumpOffset: 0,
+      vy: 0,
+      spawnProgress: 0,
+      color: color
+    };
+    objects.push(obj);
+    spawnParticles(x, y, color, 40);
+    return obj;
+  }
+
+  function addPointer(varName, objRef) {
+    let ptr = {
+      id: counter++,
+      varName: varName,
+      objId: objRef.id
+    };
+    pointers.push(ptr);
+    selectedPointerId = ptr.id;
+    updateUI();
+    return ptr;
+  }
+
+  function createDefaultPlayer() {
+    let pos = getNextPosition();
+    let obj = addObjectToHeap('Default', 'Knight', 100, 100, pos.x, pos.y);
+    let ptrName = 'p' + pointers.length;
+    addPointer(ptrName, obj);
+    
+    addMainCode('<span class="type">Player</span> ' + ptrName + ' = <span class="kw">new</span> <span class="fn">Player</span>();');
+    highlightBlock('ctor-default');
+    logConsole('Created object in Heap and pointer ' + ptrName);
+  }
+
+  function createParamPlayer() {
+    let nameVal = document.getElementById('nameInput').value.trim() || 'Player';
+    let roleVal = document.getElementById('roleSelect').value;
+    let hpVal = parseInt(document.getElementById('hpInput').value) || 100;
+    let enVal = parseInt(document.getElementById('enInput').value) || 100;
+    
+    let pos = getNextPosition();
+    let obj = addObjectToHeap(nameVal, roleVal, hpVal, enVal, pos.x, pos.y);
+    let ptrName = 'p' + pointers.length;
+    addPointer(ptrName, obj);
+
+    addMainCode('<span class="type">Player</span> ' + ptrName + ' = <span class="kw">new</span> <span class="fn">Player</span>(<span class="str">"' + nameVal + '"</span>, <span class="str">"' + roleVal + '"</span>, ' + hpVal + ', ' + enVal + ');');
+    highlightBlock('ctor-param');
+    logConsole('Created object and pointer ' + ptrName);
+  }
+
+  function createCopyPlayer() {
+    let selectedPtr = pointers.find(function(p) { return p.id === selectedPointerId; });
+    if (!selectedPtr) return;
+    let sourceObj = objects.find(function(o) { return o.id === selectedPtr.objId; });
+    if (!sourceObj) return;
+
+    let pos = getNextPosition();
+    let newObj = addObjectToHeap(sourceObj.name + '_copy', sourceObj.role, sourceObj.hp, sourceObj.energy, pos.x, pos.y);
+    let ptrName = 'p' + pointers.length;
+    addPointer(ptrName, newObj);
+
+    beams.push({
+      x1: sourceObj.x, y1: sourceObj.y - 25,
+      x2: newObj.x, y2: newObj.y - 25,
+      color: '#8b5cf6', life: 1.0
+    });
+
+    addMainCode('<span class="type">Player</span> ' + ptrName + ' = <span class="kw">new</span> <span class="fn">Player</span>(' + selectedPtr.varName + ');');
+    highlightBlock('ctor-copy');
+    logConsole('Created copy object in Heap for ' + ptrName);
+  }
+
+  function createReferencePointer() {
+    let selectedPtr = pointers.find(function(p) { return p.id === selectedPointerId; });
+    if (!selectedPtr) return;
+    let sourceObj = objects.find(function(o) { return o.id === selectedPtr.objId; });
+    if (!sourceObj) return;
+
+    let ptrName = 'p' + pointers.length;
+    addPointer(ptrName, sourceObj);
+
+    beams.push({
+      x1: sourceObj.x, y1: sourceObj.y - 25,
+      x2: sourceObj.x + (Math.random() - 0.5) * 30, y2: sourceObj.y - 25,
+      color: '#d97706', life: 1.0
+    });
+
+    addMainCode('<span class="type">Player</span> ' + ptrName + ' = ' + selectedPtr.varName + ';');
+    highlightBlock('ctor-param');
+    logConsole('Created second pointer ' + ptrName + ' pointing to the same object');
+  }
+
+  function runMethod(methodName) {
+    let selectedPtr = pointers.find(function(p) { return p.id === selectedPointerId; });
+    if (!selectedPtr) return;
+    let targetObj = objects.find(function(o) { return o.id === selectedPtr.objId; });
+    if (!targetObj) return;
+
+    if (methodName === 'jump') {
+      if (targetObj.energy < 15) { logConsole(selectedPtr.varName + '.jump() -> Not enough energy!'); return; }
+      targetObj.energy -= 15;
+      targetObj.vy = -9;
+      spawnParticles(targetObj.x, targetObj.y, targetObj.color, 15);
+      addMainCode(selectedPtr.varName + '.<span class="fn">jump</span>();');
+      highlightBlock('method-jump');
+      logConsole(selectedPtr.varName + '.jump() -> energy = ' + targetObj.energy);
+    }
+
+    if (methodName === 'attack') {
+      let otherObj = objects.find(function(o) { return o.id !== targetObj.id; });
+      if (!otherObj) { logConsole('Create another object to attack!'); return; }
+      
+      let otherPtr = pointers.find(function(p) { return p.objId === otherObj.id; });
+      let otherName = otherPtr ? otherPtr.varName : 'target';
+
+      targetObj.energy -= 20;
+      if (targetObj.energy < 0) targetObj.energy = 0;
+      
+      otherObj.hp -= 25;
+      if (otherObj.hp < 0) otherObj.hp = 0;
+
+      beams.push({
+        x1: targetObj.x, y1: targetObj.y - 25,
+        x2: otherObj.x, y2: otherObj.y - 25,
+        color: '#f43f5e', life: 1.0
+      });
+      spawnParticles(otherObj.x, otherObj.y - 20, '#f43f5e', 20);
+      
+      addMainCode(selectedPtr.varName + '.<span class="fn">attack</span>(' + otherName + ');');
+      highlightBlock('method-attack');
+      logConsole(selectedPtr.varName + '.attack(' + otherName + ') executed.');
+    }
+
+    if (methodName === 'heal') {
+      targetObj.hp += 20;
+      if (targetObj.hp > 100) targetObj.hp = 100;
+
+      spawnParticles(targetObj.x, targetObj.y - 25, '#22c55e', 18);
+      addMainCode(selectedPtr.varName + '.<span class="fn">heal</span>();');
+      highlightBlock('method-heal');
+      logConsole(selectedPtr.varName + '.heal() -> hp = ' + targetObj.hp);
+    }
+
+    if (methodName === 'recharge') {
+      targetObj.energy = 100;
+      spawnParticles(targetObj.x, targetObj.y - 25, '#38bdf8', 18);
+      addMainCode(selectedPtr.varName + '.<span class="fn">recharge</span>();');
+      highlightBlock('method-recharge');
+      logConsole(selectedPtr.varName + '.recharge() -> energy = 100');
+    }
+
+    updateUI();
+  }
+
+  function addMainCode(htmlLine) {
+    mainLines.push(htmlLine);
+    let container = document.getElementById('mainBody');
+    let html = '';
+    for (let i = 0; i < mainLines.length; i++) {
+      let cls = (i === mainLines.length - 1) ? 'code-line highlight-block' : 'code-line';
+      html += '<div class="' + cls + '">        ' + mainLines[i] + '</div>';
+    }
+    container.innerHTML = html;
+    let gameCodeEl = document.getElementById('gameCode');
+    gameCodeEl.scrollTop = gameCodeEl.scrollHeight;
+  }
+
+  function highlightBlock(blockName) {
+    let lines = document.querySelectorAll('#playerCode .code-line');
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].getAttribute('data-block') === blockName) {
+        lines[i].classList.add('highlight-block');
+      } else {
+        lines[i].classList.remove('highlight-block');
+      }
+    }
+  }
+
+  function logConsole(text) {
+    let c = document.getElementById('consoleOutput');
+    c.innerHTML += '<br>> ' + text;
+    c.scrollTop = c.scrollHeight;
+  }
+
+  function updateUI() {
+    let hasSelection = selectedPointerId !== null && pointers.some(function(p) { return p.id === selectedPointerId; });
+    document.getElementById('copyBtn').disabled = !hasSelection;
+    document.getElementById('refBtn').disabled = !hasSelection;
+    document.getElementById('btnJump').disabled = !hasSelection;
+    document.getElementById('btnAttack').disabled = !hasSelection || objects.length < 2;
+    document.getElementById('btnHeal').disabled = !hasSelection;
+    document.getElementById('btnRecharge').disabled = !hasSelection;
+
+    let heapBar = document.getElementById('heapBar');
+    heapBar.innerHTML = '';
+    for (let i = 0; i < pointers.length; i++) {
+      let ptr = pointers[i];
+      let obj = objects.find(function(o) { return o.id === ptr.objId; });
+      let card = document.createElement('div');
+      card.className = 'heap-card' + (ptr.id === selectedPointerId ? ' selected' : '');
+      card.innerHTML = '<strong style="color:' + obj.color + '">' + ptr.varName + '</strong> (obj #' + obj.id + ')<br>' +
+                       'HP:' + obj.hp + ' | EN:' + obj.energy;
+      card.onclick = function() { selectedPointerId = ptr.id; updateUI(); };
+      heapBar.appendChild(card);
+    }
+  }
+
+  function resetAll() {
+    objects = [];
+    pointers = [];
+    particles = [];
+    beams = [];
+    selectedPointerId = null;
+    counter = 1;
+    mainLines = [];
+    document.getElementById('mainBody').innerHTML = '';
+    highlightBlock('');
+    document.getElementById('consoleOutput').innerHTML = '> Memory cleared.';
+    updateUI();
+  }
+
+  canvas.addEventListener('click', function(e) {
+    let rect = canvas.getBoundingClientRect();
+    let mx = e.clientX - rect.left;
+    let my = e.clientY - rect.top;
+
+    for (let i = objects.length - 1; i >= 0; i--) {
+      let obj = objects[i];
+      if (Math.abs(mx - obj.x) < 35 && Math.abs(my - (obj.y - 25)) < 45) {
+        let ptr = pointers.find(function(p) { return p.objId === obj.id; });
+        if (ptr) {
+          selectedPointerId = ptr.id;
+          updateUI();
+          return;
+        }
+      }
+    }
+  });
+
+  function drawWireframeCharacter(obj) {
+    let x = obj.x;
+    let y = obj.y + obj.jumpOffset;
+    let prog = obj.spawnProgress;
+
+    ctx.save();
+    let totalH = 70;
+    let visibleH = totalH * prog;
+    ctx.beginPath();
+    ctx.rect(x - 40, y - visibleH, 80, visibleH + 10);
+    ctx.clip();
+
+    ctx.strokeStyle = obj.color;
+    ctx.fillStyle = obj.color + '25';
+    ctx.lineWidth = 1.6;
+
+    ctx.beginPath();
+    ctx.ellipse(x, y, 24, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.rect(x - 12, y - 40, 24, 26);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x, y - 50, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+
+    if (prog < 1) {
+      let scanY = y - visibleH;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x - 28, scanY);
+      ctx.lineTo(x + 28, scanY);
+      ctx.stroke();
+    }
+
+    let linkedPtrs = pointers.filter(function(p) { return p.objId === obj.id; });
+    let ptrNamesStr = linkedPtrs.map(function(p) { return p.varName; }).join(', ');
+    let isSelectedObj = linkedPtrs.some(function(p) { return p.id === selectedPointerId; });
+
+    if (isSelectedObj) {
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 2, 32, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    let hudW = 160, hudH = 50;
+    let hudX = x - hudW / 2;
+    let hudY = y - 110;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+    ctx.strokeStyle = isSelectedObj ? '#facc15' : '#334155';
+    ctx.lineWidth = 2;
+    ctx.fillRect(hudX, hudY, hudW, hudH);
+    ctx.strokeRect(hudX, hudY, hudW, hudH);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 13px Consolas, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('[' + ptrNamesStr + '] -> ' + obj.name, x, hudY + 18);
+
+    ctx.font = 'bold 13px Consolas, sans-serif';
+    ctx.fillStyle = '#22c55e';
+    ctx.fillText('HP:' + obj.hp, x - 38, hudY + 37);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillText('EN:' + obj.energy, x + 38, hudY + 37);
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = '#1e293b44';
+    ctx.lineWidth = 1;
+    for (let gx = 0; gx < canvas.width; gx += 35) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+    }
+    for (let gy = 0; gy < canvas.height; gy += 35) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+    }
+
+    for (let i = 0; i < objects.length; i++) {
+      let obj = objects[i];
+      if (obj.spawnProgress < 1) obj.spawnProgress = Math.min(1, obj.spawnProgress + 0.04);
+
+      let dx = obj.targetX - obj.x;
+      let dy = obj.targetY - obj.y;
+      obj.x += dx * 0.03;
+      obj.y += dy * 0.03;
+
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) {
+        let padding = 90;
+        obj.targetX = padding + Math.random() * Math.max(100, canvas.width - padding * 2);
+        obj.targetY = 120 + Math.random() * Math.max(100, canvas.height - 150);
+      }
+
+      if (obj.vy !== 0 || obj.jumpOffset < 0) {
+        obj.jumpOffset += obj.vy;
+        obj.vy += 0.5;
+        if (obj.jumpOffset >= 0) { obj.jumpOffset = 0; obj.vy = 0; }
+      }
+      drawWireframeCharacter(obj);
+    }
+
+    for (let i = beams.length - 1; i >= 0; i--) {
+      let b = beams[i];
+      ctx.strokeStyle = b.color;
+      ctx.globalAlpha = b.life;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(b.x1, b.y1);
+      ctx.lineTo(b.x2, b.y2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      b.life -= 0.035;
+      if (b.life <= 0) beams.splice(i, 1);
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      let pt = particles[i];
+      pt.x += (pt.tx - pt.x) * 0.12;
+      pt.y += (pt.ty - pt.y) * 0.12;
+      pt.life -= 0.025;
+      ctx.fillStyle = pt.color;
+      ctx.globalAlpha = Math.max(0, pt.life);
+      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+      ctx.globalAlpha = 1;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  createDefaultPlayer();
+  animate();
+</script>
+</body>
+</html>
